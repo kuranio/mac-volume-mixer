@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Sordina</string>
-<key>CFBundleDisplayName</key><string>Sordina</string>
-<key>CFBundleExecutable</key><string>Sordina</string>
+<key>CFBundleName</key><string>Mac Volume Mixer</string>
+<key>CFBundleDisplayName</key><string>Mac Volume Mixer</string>
+<key>CFBundleExecutable</key><string>MacVolumeMixer</string>
 <key>CFBundleIdentifier</key><string>com.raulgarciadiaz.mixer</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
@@ -14,5 +14,5 @@
 <key>NSHumanReadableCopyright</key><string>© 2026 Raúl García Díaz. PolyForm Noncommercial 1.0.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>LSUIElement</key><true/>
-<key>NSAudioCaptureUsageDescription</key><string>Sordina routes each app's sound through itself to change its volume. Nothing is recorded or sent.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Mac Volume Mixer routes each app's sound through itself to change its volume. Nothing is recorded or sent.</string>
 </dict></plist>

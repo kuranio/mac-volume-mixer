@@ -60,7 +60,7 @@ private final class RenderState: Sendable {
 }
 
 /// Silencia la salida directa de una app y la reproduce con otro volumen en el mismo dispositivo.
-/// El tap es privado: si Sordina se cierra o falla, macOS lo destruye y la app vuelve a sonar normal.
+/// El tap es privado: si Mac Volume Mixer se cierra o falla, macOS lo destruye y la app vuelve a sonar normal.
 final class AppTap {
     static let uidPrefix = "com.raulgarciadiaz.mixer."
     let processes: [AudioObjectID]
@@ -84,13 +84,13 @@ final class AppTap {
         do {
             // Primero sin silenciar; se silencia cuando ya está todo listo para reproducir.
             let description = CATapDescription(stereoMixdownOfProcesses: processes)
-            description.name = "Sordina"
+            description.name = "Mac Volume Mixer"
             description.isPrivate = true
             description.muteBehavior = .unmuted
             try check(AudioHardwareCreateProcessTap(description, &tapID), "Crear el tap")
 
             let composition: [String: Any] = [
-                kAudioAggregateDeviceNameKey: "Sordina",
+                kAudioAggregateDeviceNameKey: "Mac Volume Mixer",
                 kAudioAggregateDeviceUIDKey: Self.uidPrefix + UUID().uuidString,
                 kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                 kAudioAggregateDeviceIsPrivateKey: true,

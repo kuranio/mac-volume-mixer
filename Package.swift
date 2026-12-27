@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Sordina",
+    name: "MacVolumeMixer",
     platforms: [.macOS(.v15)],
-    targets: [.executableTarget(name: "Sordina", swiftSettings: [.swiftLanguageMode(.v5)])]
+    targets: [.executableTarget(name: "MacVolumeMixer", swiftSettings: [.swiftLanguageMode(.v5)])]
 )

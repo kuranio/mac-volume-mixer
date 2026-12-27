@@ -91,7 +91,7 @@ struct MixerView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Falta un permiso").font(.headline)
             Text(model.permission == .denied
-                 ? "Activa Sordina en «Solo grabación de audio del sistema», dentro de Ajustes. Después, cierra y vuelve a abrir la app."
+                 ? "Activa Mac Volume Mixer en «Solo grabación de audio del sistema», dentro de Ajustes. Después, cierra y vuelve a abrir la app."
                  : "Para cambiar el volumen de cada aplicación, macOS pide permiso para usar su sonido. No se graba nada.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Button(model.permission == .denied ? "Abrir Ajustes" : "Dar permiso", action: model.requestPermission)

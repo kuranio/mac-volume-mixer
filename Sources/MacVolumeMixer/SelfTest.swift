@@ -1,7 +1,7 @@
 import CoreAudio
 import Foundation
 
-/// `open -n Sordina.app --args --self-test report.txt`: pone un tono casi inaudible, le cambia
+/// `open -n "Mac Volume Mixer.app" --args --self-test report.txt`: pone un tono casi inaudible, le cambia
 /// el volumen y mide lo que de verdad sale hacia los altavoces.
 enum SelfTest {
     static func run(reportPath: String) {
@@ -38,7 +38,7 @@ enum SelfTest {
         let tap = try AppTap(processes: [source], output: output, outputUID: uid, gain: 1)
         try tap.start()
         usleep(500_000)
-        guard let own = process(getpid()) else { return ["ERROR: Sordina is not listed as a sound source"] }
+        guard let own = process(getpid()) else { return ["ERROR: Mac Volume Mixer is not listed as a sound source"] }
         // Mide la salida de este mismo proceso, sin silenciarla ni sumarle nada (ganancia 0).
         let meter = try AppTap(processes: [own], output: output, outputUID: uid, gain: 0, mute: .unmuted)
         try meter.start()

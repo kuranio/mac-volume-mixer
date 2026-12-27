@@ -6,7 +6,7 @@ struct OutputDevice: Identifiable, Equatable {
     let name: String
     let symbol: String
 
-    /// Las salidas que se pueden elegir, en el orden de macOS y sin las internas de Sordina.
+    /// Las salidas que se pueden elegir, en el orden de macOS y sin las internas de Mac Volume Mixer.
     static func all() -> [OutputDevice] {
         AudioObjectID.system.objects(kAudioHardwarePropertyDevices).filter { device in
             device.value(kAudioDevicePropertyDeviceCanBeDefaultDevice, scope: kAudioObjectPropertyScopeOutput, default: UInt32(0)) == 1

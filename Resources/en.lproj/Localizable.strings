@@ -7,7 +7,7 @@
 "Salida" = "Output";
 "Cuando una aplicación use el sonido, aparecerá aquí." = "Apps appear here when they use sound.";
 "Falta un permiso" = "Permission needed";
-"Activa Sordina en «Solo grabación de audio del sistema», dentro de Ajustes. Después, cierra y vuelve a abrir la app." = "Turn on Sordina under “System Audio Recording Only” in System Settings. Then quit and reopen the app.";
+"Activa Mac Volume Mixer en «Solo grabación de audio del sistema», dentro de Ajustes. Después, cierra y vuelve a abrir la app." = "Turn on Mac Volume Mixer under “System Audio Recording Only” in System Settings. Then quit and reopen the app.";
 "Para cambiar el volumen de cada aplicación, macOS pide permiso para usar su sonido. No se graba nada." = "To change each app's volume, macOS needs your permission to use its sound. Nothing is recorded.";
 "Abrir Ajustes" = "Open Settings";
 "Dar permiso" = "Allow";

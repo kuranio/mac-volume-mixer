@@ -1,12 +1,12 @@
 #!/bin/sh
-# Builds and signs build/Sordina.app. "./build.sh install" also copies it to /Applications and opens it.
+# Builds and signs build/Mac Volume Mixer.app. "./build.sh install" also copies it to /Applications and opens it.
 set -eu
 cd "$(dirname "$0")"
 swift build -c release
-APP=build/Sordina.app
+APP="build/Mac Volume Mixer.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Sordina "$APP/Contents/MacOS/Sordina"
+cp .build/release/MacVolumeMixer "$APP/Contents/MacOS/MacVolumeMixer"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/en.lproj Resources/es.lproj "$APP/Contents/Resources/"
 if [ ! -f build/AppIcon.icns ]; then
@@ -20,10 +20,10 @@ IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ {
 codesign --force --options runtime --sign "${IDENTITY:--}" "$APP"
 codesign --verify --strict "$APP"
 if [ "${1:-}" = install ]; then
-  pkill -TERM -f '^/Applications/Sordina.app/Contents/MacOS/Sordina' || true
+  pkill -TERM -f '^/Applications/Mac Volume Mixer.app/Contents/MacOS/MacVolumeMixer' || true
   sleep 1
-  rm -rf /Applications/Sordina.app
-  ditto "$APP" /Applications/Sordina.app
-  open /Applications/Sordina.app
+  rm -rf "/Applications/Mac Volume Mixer.app"
+  ditto "$APP" "/Applications/Mac Volume Mixer.app"
+  open "/Applications/Mac Volume Mixer.app"
 fi
 echo "Done: $APP"
