@@ -7,7 +7,7 @@
 
 Baja el navegador sin tocar la música. Sin drivers de audio, sin cuenta y sin conexión a internet.
 
-<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-es.svg" width="233" alt="Descargar para Mac"></a>
+<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-button-es.svg" width="233" alt="Descargar para Mac"></a>
 
 [Instalar](#instalar) · [Cómo funciona](#cómo-funciona) · [Licencia](#licencia) · [English](README.md)
 

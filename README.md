@@ -7,7 +7,7 @@
 
 Turn the browser down without touching your music. No audio driver, no account, no network.
 
-<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-en.svg" width="233" alt="Download for Mac"></a>
+<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-button-en.svg" width="233" alt="Download for Mac"></a>
 
 [Install](#install) · [How it works](#how-it-works) · [License](#license) · [Español](README.es.md)
 
