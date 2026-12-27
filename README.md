@@ -7,6 +7,8 @@
 
 Turn the browser down without touching your music. No audio driver, no account, no network.
 
+<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-en.svg" width="233" alt="Download for Mac"></a>
+
 [Install](#install) · [How it works](#how-it-works) · [License](#license) · [Español](README.es.md)
 
 <picture>
@@ -28,15 +30,22 @@ macOS has one volume for everything. Mac Volume Mixer gives each app its own, an
 
 ## Install
 
-You need macOS 15 or later and Xcode 16 or later. There is no ready-made download yet, so you build it yourself with one command:
+You need macOS 15 or later, on Apple silicon or Intel.
+
+1. **[Download Mac Volume Mixer](https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg)** and open the file.
+2. Drag the app to **Applications**.
+3. Open it. macOS will block it the first time, because the app is not notarized by Apple (that needs a paid developer account). Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+4. Click its menu bar icon and choose **Allow**, so it can use system audio.
+
+### Build it yourself
+
+If you would rather not run a download macOS can't verify, build it from source. You need Xcode 16 or later:
 
 ```bash
 git clone https://github.com/kuranio/mac-volume-mixer.git
 cd mac-volume-mixer
 ./build.sh install
 ```
-
-This builds the app, copies it to `/Applications` and opens it. The first time, click its menu bar icon and choose **Allow**: macOS asks for permission to use system audio.
 
 ### Replace the system's Sound icon
 
@@ -67,14 +76,12 @@ Mac Volume Mixer has no network code, no analytics and no dependencies. Audio go
 
 - AirPlay speakers appear in the list only once they are connected. Connect them from Control Center or **Sound Settings…**
 - Volume goes up to 100%; there is no boost.
-- It has been tested on an Apple silicon Mac with macOS 26. If something fails on yours, [open an issue](https://github.com/kuranio/mac-volume-mixer/issues) with your Mac, macOS version and output device.
+- It has been tested on an Apple silicon Mac with macOS 26, not yet on Intel. If something fails on yours, [open an issue](https://github.com/kuranio/mac-volume-mixer/issues) with your Mac, macOS version and output device.
 - It checks the audio permission through a private macOS function, so it could not go on the App Store as it is.
 
 ## Development
 
-```bash
-./build.sh
-```
+`tools/package.sh` builds the `.dmg` that goes in Releases. `./build.sh` builds the app for your own Mac.
 
 Check that the volume really changes, using a barely audible tone:
 

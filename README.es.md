@@ -7,6 +7,8 @@
 
 Baja el navegador sin tocar la música. Sin drivers de audio, sin cuenta y sin conexión a internet.
 
+<a href="https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg"><img src="docs/download-es.svg" width="233" alt="Descargar para Mac"></a>
+
 [Instalar](#instalar) · [Cómo funciona](#cómo-funciona) · [Licencia](#licencia) · [English](README.md)
 
 <picture>
@@ -28,15 +30,22 @@ macOS tiene un solo volumen para todo. Mac Volume Mixer le da uno a cada aplicac
 
 ## Instalar
 
-Necesitas macOS 15 o posterior y Xcode 16 o posterior. Todavía no hay una descarga lista para usar: se compila con un solo comando.
+Necesitas macOS 15 o posterior, con chip de Apple o Intel.
+
+1. **[Descarga Mac Volume Mixer](https://github.com/kuranio/mac-volume-mixer/releases/latest/download/Mac-Volume-Mixer.dmg)** y abre el archivo.
+2. Arrastra la app a **Aplicaciones**.
+3. Ábrela. La primera vez macOS la bloqueará, porque no está certificada por Apple (hace falta una cuenta de desarrollo de pago). Ve a **Ajustes del Sistema > Privacidad y seguridad**, baja y pulsa **Abrir igualmente**. Solo se hace una vez.
+4. Haz clic en su icono de la barra de menús y elige **Dar permiso**, para que pueda usar el audio del sistema.
+
+### Compilarla tú
+
+Si prefieres no abrir una descarga que macOS no puede verificar, compílala desde el código. Necesitas Xcode 16 o posterior:
 
 ```bash
 git clone https://github.com/kuranio/mac-volume-mixer.git
 cd mac-volume-mixer
 ./build.sh install
 ```
-
-Esto compila la app, la copia en `/Applications` y la abre. La primera vez, haz clic en su icono de la barra de menús y elige **Dar permiso**: macOS te preguntará si puede usar el audio del sistema.
 
 ### Sustituir el icono de sonido de macOS
 
@@ -60,7 +69,7 @@ Mac Volume Mixer no se conecta a la red, no mide el uso y no tiene dependencias.
 
 - Los altavoces AirPlay solo salen en la lista cuando ya están conectados. Conéctalos desde el Centro de control o **Ajustes de sonido…**
 - El volumen llega al 100 %; no amplifica.
-- Está probada en un Mac con chip de Apple y macOS 26. Si algo falla en el tuyo, [abre una incidencia](https://github.com/kuranio/mac-volume-mixer/issues) con tu Mac, la versión de macOS y la salida de sonido.
+- Está probada en un Mac con chip de Apple y macOS 26; en Intel, todavía no. Si algo falla en el tuyo, [abre una incidencia](https://github.com/kuranio/mac-volume-mixer/issues) con tu Mac, la versión de macOS y la salida de sonido.
 - Consulta el permiso de audio con una función privada de macOS, así que no podría estar en la App Store tal como está.
 
 ## Licencia
