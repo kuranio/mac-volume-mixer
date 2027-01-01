@@ -6,6 +6,8 @@ enum Main {
     @MainActor static func main() {
         if let index = CommandLine.arguments.firstIndex(of: "--self-test"), CommandLine.arguments.count > index + 1 {
             SelfTest.run(reportPath: CommandLine.arguments[index + 1])
+        } else if let index = CommandLine.arguments.firstIndex(of: "--engine-test"), CommandLine.arguments.count > index + 2 {
+            EngineTest.run(bundleID: CommandLine.arguments[index + 1], reportPath: CommandLine.arguments[index + 2])
         } else if let index = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > index + 1 {
             Snapshot.run(folder: CommandLine.arguments[index + 1])
         } else if CommandLine.arguments.contains("--open-at-login") {

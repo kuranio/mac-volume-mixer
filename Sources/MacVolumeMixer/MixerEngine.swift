@@ -26,17 +26,23 @@ final class MixerEngine: @unchecked Sendable {
     private let onChange: (MixerSnapshot) -> Void
     private var gains: [String: Float]
     private var taps: [String: AppTap] = [:]
-    private var stoppingSince: [String: Date] = [:]
+    private var idleSince: [String: Date] = [:]
+    private var progress: [String: (count: UInt64, date: Date)] = [:]
+    private var watchdog: DispatchSourceTimer?
     private var failed: [String: (processes: [AudioObjectID], outputUID: String)] = [:]
     private var output = AudioObjectID(kAudioObjectUnknown)
     private var systemListeners: [PropertyListener] = []
     private var outputListeners: [PropertyListener] = []
-    private var processListeners: [AudioObjectID: PropertyListener] = [:]
+    private var processListeners: [AudioObjectID: [PropertyListener]] = [:]
     private var isSyncScheduled = false
 
     private static let volumeSelector = kAudioHardwareServiceDeviceProperty_VirtualMainVolume
     private static let outputScope = kAudioObjectPropertyScopeOutput
     private static let tail: TimeInterval = 1
+    /// Cuánto se sigue reproduciendo después de que la app calle: así una pausa corta no corta ni salta.
+    private static let idleLimit: TimeInterval = 10
+    /// Sin pedir sonido durante este tiempo, la reproducción se da por colgada y se rehace.
+    private static let stallLimit: TimeInterval = 3
 
     init(gains: [String: Float], onChange: @escaping (MixerSnapshot) -> Void) {
         self.gains = gains
@@ -60,6 +66,7 @@ final class MixerEngine: @unchecked Sendable {
             failed[id] = nil
             if let tap = taps[id] {
                 tap.gain = gain
+                if (gain == 0) != tap.isAlwaysMuted { sync() }
                 // Al volver al 100 % se quita el tap: la app sale directa, sin pasar por aquí.
                 if gain == 1 { scheduleSync(after: Self.tail) }
             } else if gain != 1 {
@@ -91,7 +98,7 @@ final class MixerEngine: @unchecked Sendable {
         }
     }
 
-    func shutDown() { queue.sync { taps.removeAll() } }
+    func shutDown() { queue.sync { watchdog?.cancel(); watchdog = nil; taps.removeAll() } }
 
     // MARK: - Solo en la cola
 
@@ -117,9 +124,12 @@ final class MixerEngine: @unchecked Sendable {
         let byID = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, $0) })
         for id in Array(taps.keys) {
             guard allowed, let app = byID[id], gains[id, default: 1] != 1,
-                  taps[id]!.processes == app.processes, taps[id]!.outputUID == outputUID else {
-                taps[id] = nil
+                  taps[id]!.outputUID == outputUID, !isStalled(id) else {
+                removeTap(id)
                 continue
+            }
+            if taps[id]!.processes != app.processes {
+                do { try taps[id]!.update(processes: app.processes) } catch { removeTap(id) }
             }
         }
 
@@ -129,42 +139,85 @@ final class MixerEngine: @unchecked Sendable {
             if let failure = failed[app.id], failure.processes == app.processes, failure.outputUID == outputUID { continue }
             do {
                 let tap = try taps[app.id] ?? AppTap(processes: app.processes, output: output, outputUID: outputUID, gain: gain)
+                // Una app silenciada no debe oírse ni al arrancar; las demás, mejor directas que mudas si algo falla.
+                try tap.setMute(gain == 0 ? .muted : .mutedWhenTapped)
                 taps[app.id] = tap
                 failed[app.id] = nil
                 try setRunning(tap, app: app)
             } catch {
                 log.error("No se pudo ajustar \(app.id, privacy: .public): \(String(describing: error), privacy: .public)")
-                taps[app.id] = nil // sin tap la app vuelve a sonar normal
+                removeTap(app.id) // sin tap la app vuelve a sonar normal
                 failed[app.id] = (app.processes, outputUID)
             }
         }
         failed = failed.filter { byID[$0.key] != nil }
+        updateWatchdog()
         onChange(MixerSnapshot(apps: apps, output: readOutput(), devices: OutputDevice.all(), failedAppIDs: Set(failed.keys)))
+    }
+
+    private func removeTap(_ id: String) {
+        taps[id] = nil
+        idleSince[id] = nil
+        progress[id] = nil
     }
 
     /// Solo reproduce mientras la app suena; así el Mac puede dormir y no gasta batería.
     private func setRunning(_ tap: AppTap, app: AudioApp) throws {
         if app.isPlaying {
+            idleSince[app.id] = nil
+            guard !tap.isRunning else { return }
+            progress[app.id] = (tap.renderCount, Date())
             try tap.start()
         } else if tap.isRunning {
-            // Se espera un poco para que salga la cola del sonido.
-            if let stopping = stoppingSince[app.id] {
-                if Date().timeIntervalSince(stopping) >= Self.tail * 0.9 { tap.stop(); stoppingSince[app.id] = nil }
-            } else {
-                stoppingSince[app.id] = Date()
-                scheduleSync(after: Self.tail)
-            }
+            let since = idleSince[app.id] ?? Date()
+            idleSince[app.id] = since
+            if Date().timeIntervalSince(since) >= Self.idleLimit { tap.stop(); idleSince[app.id] = nil }
+        }
+    }
+
+    private func isStalled(_ id: String) -> Bool {
+        guard let tap = taps[id], tap.isRunning else { return false }
+        let count = tap.renderCount
+        if let last = progress[id], last.count == count {
+            guard Date().timeIntervalSince(last.date) >= Self.stallLimit else { return false }
+            log.error("Reproducción colgada, se rehace: \(id, privacy: .public)")
+            return true
+        }
+        progress[id] = (count, Date())
+        return false
+    }
+
+    /// Core Audio no avisa de todo (una app que ya usaba el micrófono y empieza a sonar, por ejemplo).
+    /// Mientras haya apps ajustadas se revisa cada segundo, y solo se hace algo si hay algún cambio.
+    private func updateWatchdog() {
+        guard !taps.isEmpty else {
+            watchdog?.cancel()
+            watchdog = nil
             return
         }
-        stoppingSince[app.id] = nil
+        guard watchdog == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
+        timer.setEventHandler { [weak self] in self?.checkTaps() }
+        timer.resume()
+        watchdog = timer
+    }
+
+    private func checkTaps() {
+        for (id, tap) in taps {
+            let isPlaying = tap.processes.contains(where: AudioAppScanner.isPlaying)
+            let needsSync = isStalled(id) || (isPlaying ? !tap.isRunning || idleSince[id] != nil : tap.isRunning)
+            if needsSync { return sync() }
+        }
     }
 
     private func updateProcessListeners(_ processes: [AudioObjectID]) {
         let current = Set(processes)
         for old in processListeners.keys where !current.contains(old) { processListeners[old] = nil }
         for process in current where processListeners[process] == nil {
-            processListeners[process] = PropertyListener(process, kAudioProcessPropertyIsRunningOutput, queue: queue) { [weak self] in
-                self?.scheduleSync()
+            // macOS solo avisa de IsRunning; el de IsRunningOutput no llega (visto en macOS 26).
+            processListeners[process] = [kAudioProcessPropertyIsRunning, kAudioProcessPropertyIsRunningOutput].map {
+                PropertyListener(process, $0, queue: queue) { [weak self] in self?.scheduleSync(after: 0.01) }
             }
         }
     }

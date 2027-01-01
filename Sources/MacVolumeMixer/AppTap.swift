@@ -6,6 +6,7 @@ import Synchronization
 private final class RenderState: Sendable {
     let targetGain: Atomic<UInt32>
     let inputPeak = Atomic<UInt32>(0)
+    let renderCount = Atomic<UInt64>(0)
     let leftChannel: Int
     let rightChannel: Int
     nonisolated(unsafe) var gain: Float // solo la toca el hilo de audio
@@ -18,6 +19,7 @@ private final class RenderState: Sendable {
     }
 
     func render(input: UnsafePointer<AudioBufferList>, output: UnsafeMutablePointer<AudioBufferList>) {
+        renderCount.wrappingAdd(1, ordering: .relaxed)
         let outputs = UnsafeMutableAudioBufferListPointer(output)
         for buffer in outputs { if let data = buffer.mData { memset(data, 0, Int(buffer.mDataByteSize)) } }
 
@@ -60,30 +62,35 @@ private final class RenderState: Sendable {
 }
 
 /// Silencia la salida directa de una app y la reproduce con otro volumen en el mismo dispositivo.
+/// Solo la silencia mientras la reproduce: si la reproducción no está en marcha, la app suena directa, nunca muda.
 /// El tap es privado: si Mac Volume Mixer se cierra o falla, macOS lo destruye y la app vuelve a sonar normal.
 final class AppTap {
     static let uidPrefix = "com.raulgarciadiaz.mixer."
-    let processes: [AudioObjectID]
+    private(set) var processes: [AudioObjectID]
     let outputUID: String
     private(set) var isRunning = false
+    var isAlwaysMuted: Bool { description.muteBehavior == .muted }
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var deviceID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
     private var state: RenderState!
+    private let description: CATapDescription
 
     var gain: Float {
         get { Float(bitPattern: state.targetGain.load(ordering: .relaxed)) }
         set { state.targetGain.store(newValue.bitPattern, ordering: .relaxed) }
     }
+    /// Crece mientras el dispositivo pide sonido; si se para, la reproducción se ha quedado colgada.
+    var renderCount: UInt64 { state.renderCount.load(ordering: .relaxed) }
     var inputPeak: Float { Float(bitPattern: state.inputPeak.load(ordering: .relaxed)) }
 
     init(processes: [AudioObjectID], output: AudioObjectID, outputUID: String, gain: Float,
-         mute: CATapMuteBehavior = .muted) throws {
+         mute: CATapMuteBehavior = .mutedWhenTapped) throws {
         self.processes = processes
+        description = CATapDescription(stereoMixdownOfProcesses: processes)
         self.outputUID = outputUID
         do {
             // Primero sin silenciar; se silencia cuando ya está todo listo para reproducir.
-            let description = CATapDescription(stereoMixdownOfProcesses: processes)
             description.name = "Mac Volume Mixer"
             description.isPrivate = true
             description.muteBehavior = .unmuted
@@ -118,11 +125,7 @@ final class AppTap {
 
             if mute != .unmuted {
                 description.muteBehavior = mute
-                var address = AudioObjectID.address(kAudioTapPropertyDescription)
-                var reference = Unmanaged.passUnretained(description)
-                try check(AudioObjectSetPropertyData(tapID, &address, 0, nil,
-                                                     UInt32(MemoryLayout<Unmanaged<CATapDescription>>.size), &reference),
-                          "Silenciar la salida directa")
+                try applyDescription()
             }
         } catch {
             destroy()
@@ -136,6 +139,27 @@ final class AppTap {
         guard !isRunning else { return }
         try check(AudioDeviceStart(deviceID, procID), "Iniciar la reproducción")
         isRunning = true
+    }
+
+    /// Cambia los procesos sin cortar el sonido (un navegador abre y cierra procesos a menudo).
+    func update(processes: [AudioObjectID]) throws {
+        description.processes = processes
+        try applyDescription()
+        self.processes = processes
+    }
+
+    func setMute(_ behavior: CATapMuteBehavior) throws {
+        guard description.muteBehavior != behavior else { return }
+        description.muteBehavior = behavior
+        try applyDescription()
+    }
+
+    private func applyDescription() throws {
+        var address = AudioObjectID.address(kAudioTapPropertyDescription)
+        var reference = Unmanaged.passUnretained(description)
+        try check(AudioObjectSetPropertyData(tapID, &address, 0, nil,
+                                             UInt32(MemoryLayout<Unmanaged<CATapDescription>>.size), &reference),
+                  "Actualizar el tap")
     }
 
     func stop() {
